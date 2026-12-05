@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Refreshed the documented compatibility matrix to OpenCode V2 `2.3.2` and OmniRoute `3.8.54`, while keeping the
+- Updated the `@opencode/plugin` devDependency to `2.4.5`; typecheck, build, and all 538 tests pass with no source
+  changes. The peer range stays `>=2.1.0 <3`.
+- Aligned dev type packages: `@types/bun` and `bun-types` to `1.4.5`, and `@types/node` to `22.20.7` (staying on the
+  Node 22 LTS line rather than jumping to 26.x).
+- Refreshed the documented compatibility matrix to OpenCode V2 `2.4.5` and OmniRoute `3.8.54`, while keeping the
   supported minimums at `>=2.1.0` and `>=3.8.52`. No runtime changes were needed: the OpenCode plugin API surfaces used
   by this plugin are unchanged and the OmniRoute `/v1/*` REST contract remains additive.
 
