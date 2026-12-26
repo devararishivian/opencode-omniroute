@@ -51,15 +51,7 @@ A session that fetches a web page through a free model:
 
 You need OpenCode V2 and a running OmniRoute gateway. See [Compatibility](#compatibility) for the versions.
 
-1. Install the package in your project, or in `~/.config/opencode` to use it in all projects:
-
-   ```sh
-   bun add -d @devvara/oc-omniroute-plugin
-   # or
-   npm install -D @devvara/oc-omniroute-plugin
-   ```
-
-2. Add the plugin to the `opencode.json` in the same directory:
+1. Add the plugin to `~/.config/opencode/opencode.json` for all projects, or to the `opencode.json` of one project:
 
    ```json
    {
@@ -75,7 +67,11 @@ You need OpenCode V2 and a running OmniRoute gateway. See [Compatibility](#compa
    }
    ```
 
-3. Set `OMNIROUTE_API_KEY` in your environment, restart OpenCode, and open `/models`.
+2. Set `OMNIROUTE_API_KEY` in your environment and restart OpenCode.
+3. Open `/models`. On the first start, OpenCode downloads the plugin from npm, so the models can take a moment to appear.
+
+You do not need `npm install` or `bun add`. OpenCode keeps its own copy of the plugin. To download it before the first
+start, run `opencode plugin add @devvara/oc-omniroute-plugin`.
 
 You can also store the key in OpenCode with "connect integration" in the model picker. A stored key wins over `apiKey`.
 
@@ -90,16 +86,8 @@ finds the models, limits, and capabilities itself.
 <details>
 <summary>You use <code>@omniroute/opencode-plugin-v2</code></summary>
 
-1. Replace the package:
-
-   ```sh
-   bun remove @omniroute/opencode-plugin-v2 && bun add -d @devvara/oc-omniroute-plugin
-   # or
-   npm uninstall @omniroute/opencode-plugin-v2 && npm install -D @devvara/oc-omniroute-plugin
-   ```
-
-2. In `opencode.json`, change the package name and remove `managementReadToken`.
-3. Delete the old catalog snapshot, then restart OpenCode:
+1. In `opencode.json`, change the package name to `@devvara/oc-omniroute-plugin` and remove `managementReadToken`.
+2. Delete the old catalog snapshot, then restart OpenCode:
 
    ```sh
    rm -f ~/.local/share/opencode/plugins/omniroute-omniroute.json
@@ -111,13 +99,12 @@ The [migration guide](docs/migration.md) lists every difference.
 
 ### Update
 
-Run this in the directory where you installed the plugin, then restart OpenCode:
-
 ```sh
-bun update @devvara/oc-omniroute-plugin
-# or
-npm update @devvara/oc-omniroute-plugin
+opencode plugin update @devvara/oc-omniroute-plugin
 ```
+
+Then restart OpenCode. `opencode plugin list` shows the version in use. If an older guide made you install the package
+with `bun add` or `npm install`, that copy is not used and you can remove it.
 
 If the picker still shows old models, delete `~/.local/share/opencode/plugins/omniroute-omniroute.json` and restart
 OpenCode. The plugin builds the file again.
