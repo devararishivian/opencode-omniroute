@@ -19,26 +19,33 @@ fixes custom-provider identity, and can optionally route OpenCode's native web t
 
 ## Requirements
 
-| Component           | Minimum Version               | Tested / Aligned Version      | Notes                                                |
-|---------------------|-------------------------------|-------------------------------|------------------------------------------------------|
-| OpenCode V2         | `>=2.1.0`                     | `2.4.5` (also `2.2.0`–`2.4.4`)| Defined in `peerDependencies` as `>=2.1.0 <3`        |
-| OmniRoute gateway   | `>=3.8.52`                    | `3.8.54`                      | Full inference, pricing/metadata, and REST web tools |
-| Node.js / Bun       | Node `>=22.22.3` / Bun `>=1.4.0` | Node `24.23.0` / Bun `1.4.5`  | Node 22 LTS+ or Bun 1.4+                             |
+| Component         | Supported                          | Checked with                                    |
+|-------------------|------------------------------------|-------------------------------------------------|
+| OpenCode V2       | `>=2.1.0 <3` (`peerDependencies`)  | `2.6.7`                                         |
+| OmniRoute gateway | `>=3.8.52`                         | `3.8.56`                                        |
+| Node.js           | `>=22.22.3`                        | CI runs the LTS lines 22, 24 and 26             |
 
 ## One key
 
 The plugin uses exactly one credential: the key that connects OpenCode to OmniRoute. The same value authenticates
 `/v1/models`, `/v1/search`, `/v1/web/fetch`, and every `/api/*` metadata request.
 
-Resolution order: `apiKey` option, then `OMNIROUTE_API_KEY`.
+The plugin takes the first key it finds, in this order:
+
+1. the credential stored in OpenCode for this provider ("connect integration" in the model picker);
+2. the `apiKey` option;
+3. the `OMNIROUTE_API_KEY` environment variable.
+
+A stored credential therefore wins over `apiKey`. If a new key in `opencode.json` seems to have no effect, look for an
+older stored one.
 
 There is no management-token option. If that key has no management scope, the gateway refuses `/api/*` and the plugin
 publishes the served catalog without enrichment: no display names, no provider markers beyond what `/v1/models` gives
 you, no pricing overlay, and `usableOnly` falls back to keeping every model. Models keep working; only metadata
 degrades. The plugin logs one line naming the endpoint and what is lost.
 
-Credentials are never logged. Avoid putting keys in a committed `opencode.json`; `opencode auth` or the environment is
-preferable.
+Credentials are never logged. Do not put a key in an `opencode.json` that you commit. Store it in OpenCode, or read it
+from the environment with `"apiKey": "{env:OMNIROUTE_API_KEY}"`.
 
 ## Options
 
@@ -70,8 +77,8 @@ Unknown keys are rejected with a message naming the key, because a silently igno
 | `logLevel`           | `"warn"`            | `error`, `warn`, `info`, `debug`                                       |
 | `startupDebug`       | `false`             | Force debug logging at startup                                         |
 | `apiFormat`          | —                   | `allowAnthropic`, `anthropicModels`, `anthropicPrefixes`               |
-| `geminiSanitization` | `true`              | Strip tool-schema keywords Gemini rejects                              |
-| `telemetry`          | `false`             | Mark inference telemetry on the SDK options                            |
+| `geminiSanitization` | `true`              | Remove tool-schema keywords that Gemini rejects, before each request   |
+| `telemetry`          | `false`             | Deprecated, no effect. Still accepted; `true` logs a warning           |
 | `web`                | both off            | See below                                                              |
 
 ### Web tools
@@ -112,6 +119,9 @@ a bigger change than adding a provider, it is a separate switch. The replacement
 Both tools omit the `provider` field on purpose. OmniRoute then selects among the search/fetch providers its operator
 configured and handles failover. The plugin adds no routing heuristics of its own.
 
+If your API key belongs to an OmniRoute key group with model rules, those rules also cover the web tools: the group must
+allow the model name `search` for `/v1/search` and `web-fetch` for `/v1/web/fetch`.
+
 MCP is not involved: the plugin never registers, replaces, or requires an OmniRoute MCP server.
 
 ## Display names
@@ -130,6 +140,13 @@ The provider is never a generated connection ID like `openai-compatible-chat-<uu
 wrapper namespace like `no-think/custom-provider/...`, the provider is the target upstream connection
 (`CustomProvider`), and
 the wrapper is preserved in the title as a namespace prefix (`No-think - CustomProvider - ...`).
+
+## Combos
+
+- A combo that is switched off in OmniRoute is not published, because the gateway refuses requests to it.
+- A display name set in OmniRoute is shown exactly as written.
+- The effort levels of a combo are the ones that all its members declare. If one member declares none, or a member
+  cannot be resolved, the combo offers no effort levels.
 
 ## Management endpoints and degradation
 

@@ -1,123 +1,66 @@
+<div align="center">
+
 # oc-omniroute-plugin
+
+Use your [OmniRoute](https://github.com/cheaper-inference/OmniRoute) gateway in [OpenCode](https://opencode.ai) V2.\
+A clean model picker, effort levels, and optional web search and fetch, with one API key.
 
 [![npm version](https://img.shields.io/npm/v/@devvara/oc-omniroute-plugin.svg?color=cb3837)](https://www.npmjs.com/package/@devvara/oc-omniroute-plugin)
 [![npm downloads](https://img.shields.io/npm/dm/@devvara/oc-omniroute-plugin.svg)](https://www.npmjs.com/package/@devvara/oc-omniroute-plugin)
-[![CI Status](https://github.com/devararishivian/opencode-omniroute/actions/workflows/ci.yml/badge.svg)](https://github.com/devararishivian/opencode-omniroute/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![OpenCode](https://img.shields.io/badge/OpenCode-v2-black.svg)](https://opencode.ai)
+[![CI](https://github.com/devararishivian/opencode-omniroute/actions/workflows/ci.yml/badge.svg)](https://github.com/devararishivian/opencode-omniroute/actions/workflows/ci.yml)
+[![OpenCode V2](https://img.shields.io/badge/OpenCode-v2-black.svg)](https://opencode.ai)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A fast, clean OpenCode V2 plugin for [OmniRoute](https://github.com/diegosouzapw/OmniRoute).
+[Install](#install) · [Web tools](#web-search-and-fetch) · [Options](#options) · [Configuration guide](docs/configuration.md) · [Migration](docs/migration.md) · [Changelog](CHANGELOG.md)
 
-It connects OpenCode directly to your OmniRoute gateway, keeps your model picker clean and organized, and optionally
-adds fast web search and web fetch tools using OmniRoute's REST API.
+</div>
 
-<p align="center">
-  <img src="assets/model-picker.png" alt="OpenCode Model Picker with OmniRoute" width="720" />
-  <br />
-  <em>Clean model picker with organized provider naming, effort tiers, and free-tier badges</em>
-</p>
+![The OpenCode model picker with OmniRoute models, each title led by its provider](assets/model-picker.png)
 
-<p align="center">
-  <img src="assets/active-session.png" alt="OpenCode Active Session with OmniRoute Model" width="720" />
-  <br />
-  <em>Seamless integration inside OpenCode TUI active session</em>
-</p>
+A gateway can list hundreds of raw models, among them image generators, embeddings, and one row for each effort level.
+This plugin reads that list, keeps the models you can chat with, and keeps it up to date while OpenCode runs.
 
-```sh
-# Inside your project directory (or in ~/.config/opencode for global setup):
-bun add -d @devvara/oc-omniroute-plugin
-# or: npm install -D @devvara/oc-omniroute-plugin
-```
+This is an independent community project. It is not an official OmniRoute or OpenCode package.
 
-```json
-{
-  "plugins": [
-    {
-      "package": "@devvara/oc-omniroute-plugin",
-      "options": {
-        "baseURL": "https://your-omniroute-gateway.com",
-        "apiKey": "your-api-key"
-      }
-    }
-  ]
-}
-```
+## Features
 
----
+- **Chat models only.** Image, embedding, audio, video, and rerank models stay out of the picker.
+- **One row per model.** Rows such as `claude-opus-5-low` and `claude-opus-5-high` become one model with effort levels
+  that you choose in OpenCode.
+- **Searchable titles.** The provider comes first: `Nvidia - Deepseek v4.1 Flash`.
+- **Honest `Free` labels.** A model without price data is not shown as free.
+- **Usable models only.** Models of a provider connection that is disabled or unhealthy are hidden.
+- **Combos.** Your OmniRoute combos appear with their display names. Combos that are switched off are left out.
+- **Web search and fetch (optional).** They use the REST API of OmniRoute, without an MCP server.
+- **One key.** The same API key covers models, metadata, search, and fetch.
 
-## Why Use This Plugin?
+<details>
+<summary>More screenshots</summary>
 
-The standard `/v1/models` endpoint from a gateway often contains hundreds of raw models. This can clutter your editor
-with image generators, embeddings, and duplicate rows.
+Effort levels of a model:
 
-This plugin fixes those problems automatically:
+![The OpenCode variant dialog with the levels max, xhigh, high, medium, and low](assets/effort-levels.png)
 
-- **Chat models only (Clean Picker)**  
-  Filters out non-chat models that you cannot use for coding or conversation. Image generators (`flux`,
-  `ali-qwen-image-*`), text embeddings (`text-embedding-3`, `nemotron-embed`), audio, video, and rerank models are
-  automatically removed.
+A session that fetches a web page through a free model:
 
-- **No duplicate rows (Smart Tier Folding)**  
-  Gateways often list flat effort rows like `claude-opus-5-low`, `claude-opus-5-medium`, and `claude-opus-5-high`. This
-  plugin folds them into a single base model (`claude-opus-5`) and exposes the effort levels inside OpenCode's native
-  variant selector.
+![An OpenCode session with an OmniRoute model that fetched example.com](assets/active-session.png)
 
-- **Full Thinking / Reasoning control**  
-  Reads reasoning effort tiers directly from OmniRoute. You can easily switch thinking levels (`low`, `medium`, `high`,
-  `xhigh`, `max`) right from the OpenCode interface.
+</details>
 
-- **Clean, searchable titles**  
-  Models are named with a provider-first format: `CustomProvider - Deepseek v4.1 Flash`.
-    - Cleans up ugly repository prefixes (e.g. `nvidia/deepseek-ai/deepseek-v4.1-flash` becomes
-      `Nvidia - Deepseek v4.1 Flash`).
-    - Preserves special routing wrappers clearly (e.g. `No-think - CustomProvider - Claude Opus 5`).
-    - Makes searching in the model picker fast and natural.
+## Install
 
-- **No fake "Free" badges**  
-  OpenCode shows a `Free` tag on models with zero pricing. When a gateway does not send price data for private or custom
-  connections, other plugins leave the price at 0, falsely labeling expensive models as "Free". This plugin leaves
-  unpriced models clean while keeping the `[Free]` label only on models that are genuinely free.
+You need OpenCode V2 and a running OmniRoute gateway. See [Compatibility](#compatibility) for the versions.
 
-- **Active connections only (`usableOnly`)**  
-  Enabled by default. It checks connection status and hides upstream providers that are disabled or unhealthy, while
-  making sure active models remain available.
+1. Install the package in your project, or in `~/.config/opencode` to use it in all projects:
 
-- **Built-in REST Web Search & Fetch (No MCP required)**  
-  Give your AI agents real-time web access directly through OmniRoute's REST endpoints (`/v1/search` and
-  `/v1/web/fetch`).
-    - **Zero extra MCP servers**: No need to configure or run heavy background MCP daemons.
-    - **High performance**: Fast HTTP REST calls managed by OmniRoute's built-in search engine integrations (Serper,
-      Tavily, Firecrawl, Bing, etc.) with automatic upstream failover.
-    - **Safe & resilient**: Enforces OpenCode's native permission checks before requesting any URL. If your gateway has
-      a temporary outage, fetch automatically falls back to OpenCode's native web fetch tool.
+   ```sh
+   bun add -d @devvara/oc-omniroute-plugin
+   # or
+   npm install -D @devvara/oc-omniroute-plugin
+   ```
 
-- **One key for everything**  
-  Uses one API key for inference (`/v1/*`), search/fetch, and metadata (`/api/*`). No separate management token is
-  required.
+2. Add the plugin to the `opencode.json` in the same directory:
 
----
-
-## Installation & Setup
-
-### Scenario A: New user (First time connecting OmniRoute)
-
-1. **Install the plugin:**
-    - **For a single project:** Run this command inside your project root folder (where your project's `opencode.json`
-      lives):
-      ```sh
-      bun add -d @devvara/oc-omniroute-plugin
-      # or
-      npm install -D @devvara/oc-omniroute-plugin
-      ```
-    - **For all projects (global):** Run this command inside your global OpenCode directory:
-      ```sh
-      cd ~/.config/opencode
-      bun add -d @devvara/oc-omniroute-plugin
-      # or: npm install -D @devvara/oc-omniroute-plugin
-      ```
-
-2. **Add the plugin to `opencode.json`:**
-   Open your project's `opencode.json` (or global `~/.config/opencode/opencode.json`):
    ```json
    {
      "plugins": [
@@ -125,258 +68,148 @@ This plugin fixes those problems automatically:
          "package": "@devvara/oc-omniroute-plugin",
          "options": {
            "baseURL": "https://omniroute.example.com",
-           "apiKey": "your-api-key"
+           "apiKey": "{env:OMNIROUTE_API_KEY}"
          }
        }
      ]
    }
    ```
-   *Tip: You can also set `OMNIROUTE_API_KEY` in your environment instead of writing your key in the config file.*
 
----
+3. Set `OMNIROUTE_API_KEY` in your environment, restart OpenCode, and open `/models`.
 
-### Scenario B: You previously connected OmniRoute manually
+You can also store the key in OpenCode with "connect integration" in the model picker. A stored key wins over `apiKey`.
 
-If you previously added OmniRoute under the `"provider"` block in `opencode.json`:
+<details>
+<summary>You added OmniRoute by hand before</summary>
 
-```jsonc
-// Remove or replace manual static provider configuration
-"provider": {
-  "omniroute": {
-    "npm": "@ai-sdk/openai-compatible",
-    "options": {
-      "baseURL": "...",
-      "apiKey": "..."
-    },
-    "models": {
-      ...
-    }
-  }
-}
-```
+Remove the `omniroute` entry from the `provider` block of your `opencode.json`, then follow the steps above. The plugin
+finds the models, limits, and capabilities itself.
 
-1. Remove the static `"omniroute"` entry from `"provider"` in `opencode.json`.
-2. Install the plugin in your project (or in `~/.config/opencode` for global use) as shown in Scenario A.
-3. Add `@devvara/oc-omniroute-plugin` under `"plugins"` in `opencode.json`.
-4. Restart OpenCode. The plugin will discover and configure your models automatically with live limits and capabilities.
+</details>
 
----
+<details>
+<summary>You use <code>@omniroute/opencode-plugin-v2</code></summary>
 
-### Scenario C: Migrating from `@omniroute/opencode-plugin-v2`
+1. Replace the package:
 
-If you used the earlier upstream plugin:
-
-1. **Update your dependencies:**
-   In the directory where you previously installed the plugin (your project root or `~/.config/opencode`):
    ```sh
-   # Inside your project root or ~/.config/opencode:
    bun remove @omniroute/opencode-plugin-v2 && bun add -d @devvara/oc-omniroute-plugin
    # or
    npm uninstall @omniroute/opencode-plugin-v2 && npm install -D @devvara/oc-omniroute-plugin
    ```
 
-2. **In `opencode.json`:**
-    - Change `"package": "@omniroute/opencode-plugin-v2"` to `"package": "@devvara/oc-omniroute-plugin"`.
-    - Remove `"managementReadToken"` if you had it (this plugin only requires your standard `apiKey`).
+2. In `opencode.json`, change the package name and remove `managementReadToken`.
+3. Delete the old catalog snapshot, then restart OpenCode:
 
-3. **Delete the old snapshot file (run from any terminal directory):**
    ```sh
    rm -f ~/.local/share/opencode/plugins/omniroute-omniroute.json
    ```
 
-4. Restart OpenCode.
+The [migration guide](docs/migration.md) lists every difference.
 
----
+</details>
 
-## How to Update
+### Update
 
-To update the plugin to the latest version:
-
-- **If installed in a project:** Run inside your project root folder:
-  ```sh
-  bun update @devvara/oc-omniroute-plugin
-  # or
-  npm update @devvara/oc-omniroute-plugin
-  ```
-
-- **If installed globally:** Run inside your global config folder:
-  ```sh
-  cd ~/.config/opencode && bun update @devvara/oc-omniroute-plugin
-  # or
-  cd ~/.config/opencode && npm update @devvara/oc-omniroute-plugin
-  ```
-
-If you ever want to force OpenCode to immediately rebuild its cached model catalog, delete the snapshot cache and
-restart OpenCode (**run from any directory**):
+Run this in the directory where you installed the plugin, then restart OpenCode:
 
 ```sh
-rm -f ~/.local/share/opencode/plugins/omniroute-omniroute.json
+bun update @devvara/oc-omniroute-plugin
+# or
+npm update @devvara/oc-omniroute-plugin
 ```
 
----
+If the picker still shows old models, delete `~/.local/share/opencode/plugins/omniroute-omniroute.json` and restart
+OpenCode. The plugin builds the file again.
 
-## OmniRoute MCP Server Notice
+## Web search and fetch
 
-**This plugin does NOT require OmniRoute MCP.**
-
-- This plugin communicates directly with OmniRoute using high-performance HTTP REST endpoints.
-- **Can you still use OmniRoute MCP?** Yes! If you use OmniRoute's MCP server for custom agent tools, you can keep it in
-  your config. They operate independently and will not interfere with each other.
-
----
-
-## Optional: Web Search & Fetch Tools (REST)
-
-OmniRoute can handle web searches and URL scraping directly via HTTP REST without running a separate MCP server. You can
-enable either or both tools:
+Both tools are off by default. Turn on one or both in the plugin options:
 
 ```json
 {
-  "plugins": [
-    {
-      "package": "@devvara/oc-omniroute-plugin",
-      "options": {
-        "baseURL": "https://omniroute.example.com",
-        "apiKey": "your-api-key",
-        "web": {
-          "search": {
-            "enabled": true,
-            "maxResults": 5
-          },
-          "fetch": {
-            "enabled": true,
-            "fallbackToNative": true,
-            "includeMetadata": true
-          },
-          "timeoutMs": 30000
-        }
-      }
-    }
-  ]
+  "web": {
+    "search": { "enabled": true },
+    "fetch": { "enabled": true }
+  }
 }
 ```
 
-### How `web.search` Works
+- **Search** adds OmniRoute as a web search provider in OpenCode and selects it.
+- **Fetch** replaces the `webfetch` tool of OpenCode. It asks for the same permission before each request. If the gateway
+  fails, it falls back to the original tool.
 
-- Registers OmniRoute as an active search provider in OpenCode via `ctx.websearch`.
-- Routes query requests to `POST /v1/search`.
-- Parses search results, snippets, full markdown content (e.g. from Tavily, Serper, Firecrawl), and publication dates
-  into OpenCode's native search result structure.
-- Rejects empty or whitespace-only queries client-side before sending network requests.
-- Capped by `maxResults` (default: 5).
+If your API key belongs to an OmniRoute key group with model rules, the group must allow the model names `search` and
+`web-fetch`.
 
-### How `web.fetch` Works
+You do not need the OmniRoute MCP server for this. If you use that server for other tools, you can keep it.
 
-- Replaces OpenCode's built-in `webfetch` tool in the tool registry.
-- Routes URL fetch requests to `POST /v1/web/fetch`.
-- **Security First**: Always asserts the native OpenCode `webfetch` permission before making any HTTP request. If
-  permission is denied, no network call is ever made.
-- **Graceful Fallback**: If `fallbackToNative: true` (default), any gateway outage or upstream error automatically falls
-  back to OpenCode's native fetch implementation so your agent tasks never fail.
-- **Cancellation & Timeout**: Respects per-request caller timeouts (1..120 seconds) and cleanly stops without fallback
-  if the turn was cancelled by the user.
+## Options
 
-Both tools are **disabled by default**.
+Only `baseURL` is required. These are the options that most people change:
 
----
+| Option               | Default        | Meaning                                                        |
+|----------------------|----------------|----------------------------------------------------------------|
+| `baseURL`            | (required)     | URL of your OmniRoute gateway                                  |
+| `apiKey`             | —              | Gateway key. Without it, `OMNIROUTE_API_KEY` is used           |
+| `usableOnly`         | `true`         | Hide models of disabled or unhealthy provider connections      |
+| `visibleModels`      | all            | Show only these models. Accepts IDs and `prefix/*`             |
+| `hiddenModels`       | none           | Hide these models. Accepts IDs and `prefix/*`                  |
+| `combos`             | `true`         | Set to `false` to hide all combos                              |
+| `freeOnly`           | `false`        | Show free models only                                          |
+| `web.search.enabled` | `false`        | Search the web through OmniRoute                               |
+| `web.fetch.enabled`  | `false`        | Fetch web pages through OmniRoute                              |
 
-## Full Configuration Options
+The [configuration guide](docs/configuration.md) has all options, the key order, and what happens when the gateway
+refuses a request.
 
-For advanced filtering and timeout options, check [docs/configuration.md](docs/configuration.md).
+## Compatibility
 
-Key options:
+| Component         | Supported       | Checked with                                       |
+|-------------------|-----------------|----------------------------------------------------|
+| OpenCode V2       | `>=2.1.0 <3`    | `2.6.7`                                            |
+| OmniRoute gateway | `>=3.8.52`      | `3.8.56`                                           |
+| Node.js           | `>=22.22.3`     | CI runs the LTS lines 22, 24, and 26               |
 
-- `baseURL` *(string, required)*: The URL of your OmniRoute instance.
-- `apiKey` *(string)*: Your OmniRoute gateway key (can also be set via `OMNIROUTE_API_KEY`).
-- `usableOnly` *(boolean, default: `true`)*: Filters out models from inactive or failed connections.
-- `enrichment` *(boolean, default: `true`)*: Fetches human-friendly names and live pricing metadata.
-- `visibleModels` *(string[], default: `["*"]`)*: Allowlist of models to show (supports exact IDs, suffixes, or branch wildcards like `openai/*`).
-- `hiddenModels` *(string[])*: Denylist of models to hide (supports exact IDs, suffixes, or branch wildcards like `google/*`).
-- `combos` *(boolean, default: `true`)*: Set to `false` to hide all combo models and skip combo metadata requests.
-- `freeOnly` *(boolean, default: `false`)*: Publish free-tier models only.
-- `freeSignals` *(string[], default: `["declared"]`)*: Signals for `freeOnly` inference (`"declared"`, `"priced"`, `"named"`, `"provider-named"`).
-- `web.search.enabled` *(boolean, default: `false`)*: Enables REST web search provider.
-- `web.fetch.enabled` *(boolean, default: `false`)*: Enables REST web fetch tool with native fallback.
+## Help and contributing
 
----
+Report a bug or ask for a feature in [GitHub Issues](https://github.com/devararishivian/opencode-omniroute/issues). Give
+your OpenCode, OmniRoute, and plugin versions. Remove API keys, tokens, and private gateway addresses from logs first.
 
-## Compatibility & Requirements
+To contribute, open a pull request to the `develop` branch. Run these commands before you do:
 
-| Component | Minimum Version | Tested & Aligned Version | Notes |
-| :--- | :--- | :--- | :--- |
-| **OpenCode V2** | `>=2.1.0` | `2.4.5` (also `2.2.0`–`2.4.4`) | `peerDependencies: "@opencode/plugin": ">=2.1.0 <3"` |
-| **OmniRoute Gateway** | `>=3.8.52` | `3.8.54` | Direct REST inference, pricing/metadata, and web tools |
-| **Runtime** | Node `>=22.22.3` / Bun `>=1.4.0` | Node `24.23.0` / Bun `1.4.5` | Node.js 22 LTS+ or modern Bun |
+```sh
+bun install
+bun run typecheck
+bun run build
+bun run test
+```
 
----
+If the plugin is useful to you, a star or a [sponsorship](https://github.com/sponsors/devararishivian) helps to keep it
+maintained.
 
-## Contributing
+## Acknowledgements
 
-Contributions, bug reports, and suggestions are welcome!
+- [OmniRoute](https://github.com/cheaper-inference/OmniRoute) by [Diego Souza](https://github.com/diegosouzapw) and
+  contributors. This plugin started as a fork of its `@omniroute/opencode-plugin-v2`, and much of the code still comes
+  from there.
+- Authors of later OmniRoute changes that this plugin adapted: [@maxmad64bis](https://github.com/maxmad64bis) (background
+  refresh, `combos: false`, prefix filters, free signals), [@fabioKoruja00](https://github.com/fabioKoruja00) (refresh in
+  each location), [@Prajeeth-12](https://github.com/Prajeeth-12) (reload on changed limits),
+  [@jeethgame](https://github.com/jeethgame) (effort levels on combos), and [@sau7777](https://github.com/sau7777) (combo
+  display names).
+- [pi-omniroute-sync](https://github.com/JasonLandbridge/pi-omniroute-sync) by
+  [JasonLandbridge](https://github.com/JasonLandbridge) and contributors. It inspired the chat-only filter, the search
+  for effort levels in two places, and the provider-first titles.
+- [OpenCode](https://github.com/anomalyco/opencode) by its team and contributors gives the plugin API.
+- [Zod](https://github.com/colinhacks/zod) by Colin McDonnell checks the options. The package includes a copy of it.
 
-1. **Fork & Clone** the repository.
-2. **Install dependencies**:
-   ```sh
-   bun install
-   ```
-3. **Run tests**:
-   ```sh
-   bun run test
-   ```
-4. **Check types & build**:
-   ```sh
-   bun run typecheck
-   bun run build
-   ```
-5. Create a branch and submit your Pull Request to the `develop` branch. Please make sure all tests pass before
-   submitting.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) links each adapted pull request and has the license texts.
 
----
+The makers of OmniRoute and OpenCode do not make, support, or endorse this plugin. Product names identify the programs
+that it works with and belong to their owners.
 
-## Issue Reporting & Support
+## License
 
-If you encounter a bug, an unhandled model format, or unexpected behavior:
-
-- Open an issue on [GitHub Issues](https://github.com/devararishivian/opencode-omniroute/issues).
-- Include your OpenCode version, OmniRoute gateway version, and a brief description of the issue.
-- **Security Reminder:** Never include your private API keys, bearer tokens, or sensitive endpoint URLs in issue
-  descriptions or logs.
-
----
-
-## Support, Star & Sponsor ⭐
-
-If this plugin makes your OpenCode workflow smoother:
-
-- **Star the repository:** Give us a ⭐ on GitHub! It helps other developers find this project.
-- **Sponsor / Donate:** If this tool brings value to you or your company, consider sponsoring or supporting ongoing
-  maintenance via [GitHub Sponsors](https://github.com/sponsors/devararishivian) or donation links on the profile. Your
-  support keeps the project active and independent!
-
----
-
-## Acknowledgments & Credits
-
-This project was built upon and inspired by the work of the open-source community:
-
-- **[OmniRoute](https://github.com/diegosouzapw/OmniRoute)** by [Diego Souza](https://github.com/diegosouzapw) &
-  contributors:  
-  This plugin is an independent derivative of the original `@omniroute/opencode-plugin-v2`. We are grateful for
-  OmniRoute's powerful AI gateway and their initial OpenCode integration.
-- **[pi-omniroute-sync](https://github.com/JasonLandbridge/pi-omniroute-sync)**
-  by [JasonLandbridge](https://github.com/JasonLandbridge), with displaying and custom-prefix discovery contributions by
-  the author:  
-  Special thanks for inspiring key ideas around chat-only model filtering, dual-level effort tier discovery, and clean
-  provider-first naming conventions.
-- **[OpenCode](https://github.com/anomalyco/opencode)**:  
-  For building an incredible, hackable coding agent harness and extensible plugin architecture.
-
----
-
-## License & Disclaimer
-
-MIT License. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for full license terms and historical attribution.
-
-**Disclaimer:** This is an independent, non-official community plugin. It is not endorsed by, sponsored by, or
-affiliated with OmniRoute or OpenCode. All product and company names are trademarks™ or registered® trademarks of their
-respective holders.
+[MIT](LICENSE). See [NOTICE](NOTICE) for the origin of the code and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for
+the code from other projects.

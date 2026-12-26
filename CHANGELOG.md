@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Effort levels on combos: a combo offers the levels that all its members declare. *(Credit: adapted from upstream PR
+  [#22520](https://github.com/cheaper-inference/OmniRoute/pull/22520) by @jeethgame, MIT License).*
+- Combo display names set in OmniRoute are shown as written. *(Credit: adapted from upstream PR
+  [#22512](https://github.com/cheaper-inference/OmniRoute/pull/22512) by @sau7777, MIT License).*
+- `THIRD_PARTY_NOTICES.md`, shipped in the package. It has the license of Zod, which `dist/index.js` contains and which
+  earlier releases did not include, and it links the upstream pull requests adapted here.
+
+### Changed
+
+- Checked with OpenCode `2.6.7` and OmniRoute `3.8.56`. The supported minimums stay at `>=2.1.0` and `>=3.8.52`.
+- CI runs the Node.js LTS lines 22, 24, and 26. Development types follow Node.js 26.
+- Restructured the README, replaced the screenshots, and updated links to the new home of the OmniRoute repository.
+
+### Deprecated
+
+- `telemetry` has no effect, because OpenCode runs these models without the AI SDK. The option is still accepted, and
+  `true` logs a warning.
+
+### Fixed
+
+- `geminiSanitization` had no effect on current OpenCode versions. Tool schemas are now cleaned in the session hooks,
+  before each request to a Gemini model.
+- Opening a second project stopped the catalog refresh of the first one. Each OpenCode location now has its own refresh.
+  *(Credit: adapted from upstream PR [#22754](https://github.com/cheaper-inference/OmniRoute/pull/22754) by @fabioKoruja00, MIT License).*
+- Changed limits, capabilities, effort levels, and combo details now reach a running session. *(Credit: adapted from
+  upstream PR [#22879](https://github.com/cheaper-inference/OmniRoute/pull/22879) by @Prajeeth-12, MIT License).*
+- Combos that are switched off in OmniRoute are no longer published. The gateway refuses requests to them.
+- Corrected the documented API key order: the credential stored in OpenCode, then `apiKey`, then `OMNIROUTE_API_KEY`.
+
 ## [0.1.5] - 2026-12-06
 
 ### Changed
