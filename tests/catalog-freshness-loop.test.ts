@@ -191,6 +191,46 @@ describe("catalog freshness (background refresh loop)", () => {
     }
   });
 
+  it("keeps one loop per location, so a second project does not stop the first", async () => {
+    restoreDisk = isolateDisk();
+    mock.timers.enable({ apis: ["setInterval"] });
+    const origFetch = globalThis.fetch;
+    let gatewayModels = [{ id: "m1" }];
+    globalThis.fetch = (async (url: unknown) =>
+      ok(
+        String(url).includes("/v1/models") ? { data: gatewayModels } : { combos: [] }
+      ) as unknown as Response) as typeof fetch;
+    const install = async (directory: string) => {
+      const host = setupCtx("t-loc", { count: 0 });
+      const stop = await (plugin as { setup: (c: unknown) => Promise<() => void> }).setup({
+        ...(host.ctx as object),
+        location: { directory },
+      });
+      return { ...host, stop };
+    };
+    try {
+      await silence(async () => {
+        const first = await install("/project-a");
+        const second = await install("/project-b");
+        assert.equal(getRegistry().size, 2, "each location owns its loop");
+        gatewayModels = [{ id: "m1" }, { id: "m2" }];
+        await mock.timers.tick(60000);
+        await new Promise((r) => setTimeout(r, 200));
+        assert.ok(publishedIds(first.added).includes("m2"), "the first project must keep refreshing");
+        assert.ok(publishedIds(second.added).includes("m2"));
+        // The first project reloads: its replaced installation must not
+        // unregister the newer loop when the host finally cleans it up.
+        const reinstalled = await install("/project-a");
+        first.stop();
+        assert.equal(getRegistry().size, 2, "a late cleanup only removes its own loop");
+        reinstalled.stop();
+        assert.equal(getRegistry().size, 1);
+      });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   it("a second install replaces the loop instead of stacking it", async () => {
     restoreDisk = isolateDisk();
     mock.timers.enable({ apis: ["setInterval"] });

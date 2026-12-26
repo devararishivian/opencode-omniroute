@@ -650,9 +650,11 @@ export default Plugin.define({
     // Background refresh loop: keep the served catalog aligned with the
     // gateway. The first publish above already populated `latest`; the loop
     // only re-runs refreshAndPublish on the configured TTL.
-    // Registry of live loops, keyed by providerId, scoped to globalThis so it
-    // survives module re-evaluation (the host loads the plugin up to ~20
-    // times per process). Defense in depth behind the Cleanup returned below.
+    // Registry of live loops, scoped to globalThis so it survives module
+    // re-evaluation. The host installs the plugin once per open location and
+    // each installation feeds its own provider registry, so the key carries the
+    // location: only a repeated install of the same one replaces its loop.
+    // Defense in depth behind the Cleanup returned below.
     const registryKey = Symbol.for("omniroute.opencode-plugin-v2.refresh-loops");
     const g = globalThis as unknown as Record<
       symbol,
@@ -660,15 +662,19 @@ export default Plugin.define({
     >;
     if (!g[registryKey]) g[registryKey] = new Map();
     const registry = g[registryKey];
-    // Stop any loop already registered for this providerId.
-    const existing = registry.get(X);
+    const location = ctx.location as
+      { directory?: string; workspaceID?: string } | undefined;
+    const loopKey =
+      location === undefined
+        ? X
+        : JSON.stringify([X, location.directory, location.workspaceID ?? null]);
+    const existing = registry.get(loopKey);
     if (existing) {
       try {
         existing.stop();
       } catch {
         // ignore
       }
-      registry.delete(X);
     }
 
     const stopLoop = startRefreshLoop({
@@ -688,10 +694,12 @@ export default Plugin.define({
       } catch {
         // ignore
       }
-      registry.delete(X);
+      // A replaced installation may be cleaned up late; it must not drop the
+      // entry of the one that replaced it.
+      if (registry.get(loopKey)?.stop === stop) registry.delete(loopKey);
     };
 
-    registry.set(X, { stop, state });
+    registry.set(loopKey, { stop, state });
 
     return stop;
   },
