@@ -5,7 +5,8 @@ This package is an independent community derivative of the MIT-licensed
 OmniRoute OpenCode V2 plugin:
 
     @omniroute/opencode-plugin-v2
-    https://github.com/diegosouzapw/OmniRoute
+    https://github.com/cheaper-inference/OmniRoute
+    (at github.com/diegosouzapw/OmniRoute when this project started)
     Copyright (c) 2026 OmniRoute contributors
     MIT License
 
@@ -21,3 +22,6 @@ Changes from upstream include, among others:
   - provider-first model titles with humanized names and clean repo prefixes;
   - a single-credential configuration;
   - opt-in OmniRoute-backed web search and webfetch over REST, without MCP.
+
+THIRD_PARTY_NOTICES.md lists the upstream pull requests adapted here with their
+authors, and the license of Zod, which is bundled into dist/index.js.

@@ -22,7 +22,8 @@
     "server.js",
     "README.md",
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "clean": "rm -rf dist",

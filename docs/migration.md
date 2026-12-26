@@ -33,7 +33,7 @@ What changed and why:
 Options keep their upstream names and meanings otherwise: `providerId`, `baseURL`, `apiKey`, `displayName`,
 `visibleModels`, `hiddenModels`, `providersAllow`, `combosSource`, `freeOnly`, `toolsOnly`, `visionOnly`,
 `modelCacheTtlMs`, `timeoutMs`, `timeouts`, `usageMemory`, `logLevel`, `startupDebug`, `apiFormat`,
-`geminiSanitization`, `telemetry`, `providerTag`, `enrichment`.
+`geminiSanitization`, `providerTag`, `enrichment`. `telemetry` is accepted but deprecated: it has no effect.
 
 No runtime aliases are provided for removed keys: a config that still carries `managementReadToken` fails to load and
 names the unknown key, which is the intended outcome. Delete the line.
@@ -60,8 +60,8 @@ for other tools. With the web tools disabled, keep it if you rely on it.
 ## Attribution
 
 This package is a derivative of the MIT-licensed `@omniroute/opencode-plugin-v2` from the OmniRoute project. The
-upstream copyright notice and license are reproduced in [`LICENSE`](../LICENSE), and the relationship is described in [
-`NOTICE`](../NOTICE).
+upstream copyright notice and license are reproduced in [`LICENSE`](../LICENSE), and [`NOTICE`](../NOTICE) describes the
+relationship. `THIRD_PARTY_NOTICES.md` names the authors of the upstream changes adapted later.
 
 This project is **not** an official OmniRoute package and is **not** endorsed by or affiliated with OmniRoute or
 OpenCode. It is maintained independently.

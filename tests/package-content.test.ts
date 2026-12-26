@@ -47,6 +47,22 @@ describe("package contents", () => {
     assert.ok(paths.includes("server.js"), "the host probes a root server.js");
   });
 
+  it("ships the notice of every library bundled into dist", () => {
+    // tsup inlines `noExternal` packages, and their licenses require the
+    // copyright notice to travel with the copy.
+    assert.ok(packagedPaths().includes("THIRD_PARTY_NOTICES.md"));
+    const notices = readFileSync(join(ROOT, "THIRD_PARTY_NOTICES.md"), "utf8");
+    const bundle = readFileSync(join(ROOT, "dist/index.js"), "utf8");
+    const bundled = new Set(
+      [...bundle.matchAll(/^\/\/ node_modules\/((?:@[^/]+\/)?[^/]+)\//gm)].map((m) => m[1]!)
+    );
+    assert.ok(bundled.has("zod"), "the bundle check found no libraries; its pattern is stale");
+    for (const name of bundled) {
+      const license = readFileSync(join(ROOT, "node_modules", name, "LICENSE"), "utf8").trim();
+      assert.ok(notices.includes(license), `${name} is bundled without its license text`);
+    }
+  });
+
   it("keeps the private design documents out of the package", () => {
     // docs/superpowers and docs/research are ignored by git on purpose; they
     // must never reach a published tarball either.
