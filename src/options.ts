@@ -111,8 +111,8 @@ const pluginOptionsSchema = z
     // routes to, so the same model sold through two connections is
     // distinguishable in the picker.
     providerTag: z.boolean().default(true),
-    // Inference telemetry is off by default: the host must opt in before the
-    // plugin touches the sdk domain at all.
+    // Deprecated and without effect: it marked AI SDK options, and OpenCode runs
+    // these models natively. Still accepted so existing configs keep loading.
     telemetry: z.boolean().default(false),
     apiFormat: apiFormatSchema.optional(),
     // Optional OmniRoute-backed web tools. Both off unless asked for.

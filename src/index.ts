@@ -28,7 +28,7 @@ import { startRefreshLoop } from "./refresh-loop.js";
 import { assertContext } from "./compat.js";
 import { type ApiKeyOrigin, resolveApiKey, warnIfMissing } from "./credentials.js";
 import { createSourceErrorReporter } from "./enrichment-report.js";
-import { sanitizeToolSchemasFor } from "./gemini-language.js";
+import { cleanGeminiTools, TOOL_REQUEST_HOOKS, type ToolRequest } from "./gemini-tools.js";
 import {
   PLUGIN_ID,
   parsePluginOptions,
@@ -105,6 +105,11 @@ export default Plugin.define({
       );
     }
     log.info(`[omniroute-v2] init providerId=${X}`);
+    if (parsed.telemetry === true) {
+      log.warn(
+        '[omniroute-v2] "telemetry" is deprecated and has no effect: OpenCode runs these models without the AI SDK. Remove it from the plugin options.'
+      );
+    }
     // One key covers /v1/* and /api/*. A key minted for inference only is
     // refused by the management routes, which costs metadata but never model
     // access, so this is a single informational line rather than an error.
@@ -559,67 +564,24 @@ export default Plugin.define({
         integrationRegistration = undefined;
       }
     }
-    /**
-     * `aisdk.hook("language")` cleans Gemini tool schemas where the model is
-     * still structured data. A host without the domain stays loadable,
-     * minus the sanitising.
-     */
-    const languageHook = (ctx.aisdk as unknown as { hook?: unknown } | undefined)?.hook;
-    // A host that rejects this registration must cost the catalog nothing: the
+    // A host that refuses a session hook must cost the catalog nothing: the
     // plugin is a catalog first, and tool-schema cleaning is an extra.
-    let languageRegistration: Promise<{ dispose: () => Promise<void> }> | undefined;
-    if (parsed.geminiSanitization !== false && typeof languageHook === "function") {
+    const sessionHook = (ctx.session as unknown as { hook?: unknown } | undefined)?.hook;
+    if (parsed.geminiSanitization !== false && typeof sessionHook === "function") {
+      const hook = sessionHook as (
+        name: string,
+        callback: (request: ToolRequest) => void,
+        options: { providerID: string }
+      ) => Promise<unknown>;
       try {
-        languageRegistration = (
-          languageHook as (
-            name: string,
-            cb: (input: { model: { providerID: string; id: string }; language?: unknown }) => void
-          ) => Promise<{ dispose: () => Promise<void> }>
-        )("language", (input) => {
-          if (input.model.providerID !== X) return;
-          input.language = sanitizeToolSchemasFor(
-            input.language as never,
-            input.model.id,
-            log
-          ) as unknown as undefined;
-        });
-      } catch (err) {
-        log.warn(
-          `[omniroute-v2] host refused the language-model hook, Gemini tool schemas will not be cleaned: ${err instanceof Error ? err.message : String(err)}`
+        await Promise.all(
+          TOOL_REQUEST_HOOKS.map((name) =>
+            hook(name, (request) => cleanGeminiTools(request, X, log), { providerID: X })
+          )
         );
-      }
-    }
-
-    /**
-     * `aisdk.hook("sdk")` carries inference-telemetry options. It is the same
-     * entry point the `"language"` hook above goes through, so a host that
-     * exposes no `aisdk` domain — or refuses this particular name — must still
-     * load the catalog. Strict fallback (no proven options-only marking):
-     * register the hook and record the observation in `options` only — never
-     * wrap fetch, never assign `sdk`. Gated on the opt-in `telemetry` flag
-     * (off by default).
-     */
-    const sdkHook = (ctx.aisdk as unknown as { hook?: unknown } | undefined)?.hook;
-    let sdkRegistration: Promise<{ dispose: () => Promise<void> }> | undefined;
-    if (parsed.telemetry === true && typeof sdkHook === "function") {
-      try {
-        sdkRegistration = (
-          sdkHook as (
-            name: string,
-            cb: (input: {
-              model: { providerID: string; id: string };
-              package: string;
-              options: Record<string, unknown>;
-            }) => void
-          ) => Promise<{ dispose: () => Promise<void> }>
-        )("sdk", (input) => {
-          if (input.model.providerID !== X) return;
-          if (!input.package.includes("@ai-sdk/openai-compatible")) return;
-          input.options.telemetry = true;
-        });
       } catch (err) {
         log.warn(
-          `[omniroute-v2] host refused the sdk hook, inference telemetry will not be marked: ${err instanceof Error ? err.message : String(err)}`
+          `[omniroute-v2] host refused a session hook, Gemini tool schemas will not be cleaned: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
@@ -681,24 +643,6 @@ export default Plugin.define({
       } catch (err) {
         log.warn(
           `[omniroute-v2] host refused the integration hook, the connect action will be missing: ${err instanceof Error ? err.message : String(err)}`
-        );
-      }
-    }
-    if (languageRegistration !== undefined) {
-      try {
-        await languageRegistration;
-      } catch (err) {
-        log.warn(
-          `[omniroute-v2] language-model hook registration failed, Gemini tool schemas will not be cleaned: ${err instanceof Error ? err.message : String(err)}`
-        );
-      }
-    }
-    if (sdkRegistration !== undefined) {
-      try {
-        await sdkRegistration;
-      } catch (err) {
-        log.warn(
-          `[omniroute-v2] sdk hook registration failed, inference telemetry will not be marked: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
