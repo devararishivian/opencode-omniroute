@@ -109,6 +109,8 @@ interface ComboPresetStep {
   deferred: boolean;
   failsPreset: boolean;
   countable: boolean;
+  /** A step named no resolvable member, so `memberEntries` is incomplete. */
+  hasSkippedStep: boolean;
 }
 
 function readComboStepField(step: unknown, key: "kind" | "comboName" | "model"): unknown {
@@ -138,12 +140,16 @@ export function foldComboPresetSteps(
   let deferred = false;
   let failsPreset = false;
   let countable = false;
+  let hasSkippedStep = false;
   const memberSteps = Array.isArray(combo.models) ? combo.models : [];
   for (const step of memberSteps) {
     const kind = readComboStepField(step, "kind");
     if (kind === "combo-ref") {
       const comboName = readComboStepField(step, "comboName");
-      if (typeof comboName !== "string" || comboName.length === 0) continue;
+      if (typeof comboName !== "string" || comboName.length === 0) {
+        hasSkippedStep = true;
+        continue;
+      }
       if (active && presetByName.get(comboName) === false) {
         failsPreset = true;
         break;
@@ -158,10 +164,14 @@ export function foldComboPresetSteps(
       continue;
     }
     const modelId = readComboStepField(step, "model");
-    if (typeof modelId !== "string" || modelId.length === 0) continue;
+    if (typeof modelId !== "string" || modelId.length === 0) {
+      hasSkippedStep = true;
+      continue;
+    }
     const member = rawModelById.get(modelId);
     if (!member) {
       if (active) failsPreset = true;
+      hasSkippedStep = true;
       continue;
     }
     if (active) {
@@ -179,7 +189,7 @@ export function foldComboPresetSteps(
     }
     memberEntries.push(member);
   }
-  return { memberEntries, deferred, failsPreset, countable };
+  return { memberEntries, deferred, failsPreset, countable, hasSkippedStep };
 }
 
 /**
@@ -236,6 +246,7 @@ export function synthesizeNestedMember(name: string, nested: LegacyModel): OmniR
     owned_by: "combo",
     input_modalities: inputModalities,
     output_modalities: outputModalities,
+    effort_tiers: Object.keys(nested.variants ?? {}),
     capabilities: {
       temperature: nested.capabilities.temperature,
       // A raw entry carries plain flags; the mapped model widens them to

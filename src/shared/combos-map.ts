@@ -1,5 +1,11 @@
 import type { LegacyModel } from "../legacy-model.js";
-import { type ApiFormatV2, type OmniRouteRawModelEntry, resolveApiBlockV2 } from "./models-map.js";
+import {
+  type ApiFormatV2,
+  type OmniRouteRawModelEntry,
+  declaredEffortTiers,
+  effortVariants,
+  resolveApiBlockV2,
+} from "./models-map.js";
 
 export interface OmniRouteRawComboMemberRef {
   /** Step kind: "model" references a raw model id; "combo-ref" nests another combo. */
@@ -17,12 +23,16 @@ export interface OmniRouteRawComboMemberRef {
 export interface OmniRouteRawCombo {
   id: string;
   name?: string;
+  /** Operator-facing label. Display only: routing always uses `name`. */
+  displayName?: string;
   /** Routing strategy. Surfaced for forward-compat but not consumed by LCD. */
   strategy?: string;
   /** Member step list. Only `kind: "model"` steps participate in LCD. */
   models?: OmniRouteRawComboMemberRef[];
   /** Hidden combos are excluded from the OC model picker. */
   isHidden?: boolean;
+  /** Switched-off combos: the gateway refuses requests that name one. */
+  isActive?: boolean;
   /** When OmniRoute attaches a lifecycle hint we forward it; today it doesn't. */
   release_date?: string;
   /**
@@ -140,6 +150,10 @@ export const defaultOmniRouteCombosFetcher: OmniRouteCombosFetcher = async (
  *     modality flags. Missing arrays default to `["text"]` (same default
  *     as `mapRawModelToModelV2`).
  *
+ *   - `variants`: the effort tiers every member declares. None are offered when
+ *     a member declares no tiers or a step could not be resolved, because the
+ *     combo may route to a model that rejects the selected effort.
+ *
  * Defensive: empty members array → ALL capabilities `false`, limits zero.
  * That's an intentional safety posture (you can't route through an empty
  * combo, so OC should grey it out in the picker).
@@ -155,13 +169,15 @@ export const defaultOmniRouteCombosFetcher: OmniRouteCombosFetcher = async (
  *                are silently dropped before this call.
  * @param providerId OpenCode provider id (multi-instance aware).
  * @param baseURL Resolved gateway base URL for ModelV2.api.url.
+ * @param hasSkippedStep Whether a step is missing from `members`.
  */
 export function mapComboToModelV2(
   combo: OmniRouteRawCombo,
   members: OmniRouteRawModelEntry[],
   providerId: string,
   baseURL: string,
-  apiFormat?: ApiFormatV2
+  apiFormat?: ApiFormatV2,
+  hasSkippedStep = false
 ): LegacyModel {
   // `every` over an empty array returns true (would lie about an empty
   // combo's capabilities) — short-circuit to all-false when no members.
@@ -184,6 +200,11 @@ export function mapComboToModelV2(
     .filter((v): v is number => typeof v === "number" && v > 0);
 
   const everyDeclaresInput = hasMembers && inputValues.length === members.length;
+
+  const [firstTiers = [], ...otherTiers] = hasSkippedStep ? [] : members.map(declaredEffortTiers);
+  const variants = effortVariants(
+    firstTiers.filter((tier) => otherTiers.every((tiers) => tiers.includes(tier)))
+  );
 
   const capabilities: LegacyModel["capabilities"] = {
     temperature:
@@ -238,6 +259,7 @@ export function mapComboToModelV2(
     api: comboApiBlock,
     name: combo.name && combo.name.trim().length > 0 ? combo.name : combo.id,
     capabilities,
+    ...(variants ? { variants } : {}),
     cost: {
       input: 0,
       output: 0,

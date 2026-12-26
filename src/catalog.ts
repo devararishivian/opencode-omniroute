@@ -727,7 +727,7 @@ async function publishCombos(
   const MAX_COMBO_PASSES = 8;
   const pending = rawCombos.filter((combo) => {
     if (!combo || !combo.id) return false;
-    if (combo.isHidden === true) return false;
+    if (combo.isHidden === true || combo.isActive === false) return false;
     if (usable && !isUsableCombo(combo, usable)) return false;
     if (visibleFilter && !passesComboAllowlist(combo, visibleFilter)) return false;
     // Deny wins for combos too: a user who hides an id expects it gone from
@@ -751,24 +751,33 @@ async function publishCombos(
   for (let pass = 0; pass < MAX_COMBO_PASSES && pending.length > 0; pass++) {
     const stillPending: typeof pending = [];
     for (const combo of pending) {
-      const { memberEntries, deferred, failsPreset, countable } = foldComboPresetSteps(
-        combo,
-        rawModelById,
-        resolvedByName,
-        presetByName,
-        enrichment,
-        canonicalToAlias,
-        activeFlags,
-        isFreeInferred
-      );
+      const { memberEntries, deferred, failsPreset, countable, hasSkippedStep } =
+        foldComboPresetSteps(
+          combo,
+          rawModelById,
+          resolvedByName,
+          presetByName,
+          enrichment,
+          canonicalToAlias,
+          activeFlags,
+          isFreeInferred
+        );
       if (deferred) {
         stillPending.push(combo);
         continue;
       }
-      const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat);
+      const mapped = mapComboToModelV2(
+        combo,
+        memberEntries,
+        X,
+        opts.baseURL,
+        opts.apiFormat,
+        hasSkippedStep
+      );
       const comboEnrichment = lookupEnrichment(combo.id, enrichment, canonicalToAlias);
       applyEnrichment(mapped, comboEnrichment, {
         isCombo: true,
+        displayName: combo.displayName,
       });
       const comboName = comboLookupName(combo);
       const comboInferred = isFreeInferred(combo.id, comboEnrichment);
@@ -1099,6 +1108,7 @@ export async function collectCatalog(
       providerTag: opts.providerTag !== false,
       providerLabel: resolveProviderForModel(identity, entry.id, entry.owned_by)?.label,
       namespace: namespaceOf(entry.id),
+      displayName: servedCombo ? entry.display_name : undefined,
     });
     const inferred = isInferredFree(entry.id, enrichmentEntry, opts, enrichment, canonicalToAlias);
     if (

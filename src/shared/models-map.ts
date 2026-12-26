@@ -5,6 +5,8 @@ export interface OmniRouteRawModelEntry {
   id: string;
   object?: string;
   owned_by?: string;
+  /** Operator-facing combo label on combo rows. Display only. */
+  display_name?: string;
   /** Row kind: `chat` (default), `image`, `embedding`, `rerank`, `audio`, `video`, `pdf`. */
   type?: string;
   /** Synced/custom models carry the tiers at the top level instead of under `capabilities`. */
@@ -234,6 +236,28 @@ export function resolveApiBlockV2(
 }
 
 /**
+ * Effort tiers the gateway declares for a row. It spells them in two places:
+ * under `capabilities` on curated models, and top level on synced/custom ones.
+ * Reading only the nested copy silently disabled thinking control for every
+ * model the gateway learned instead of curated.
+ */
+export function declaredEffortTiers(raw: OmniRouteRawModelEntry): string[] {
+  const tiers: unknown = Array.isArray(raw.effort_tiers)
+    ? raw.effort_tiers
+    : raw.capabilities?.effort_tiers;
+  if (!Array.isArray(tiers)) return [];
+  return tiers.filter((tier): tier is string => typeof tier === "string" && tier.length > 0);
+}
+
+/** Selectable variants for the given tiers; `undefined` when there are none. */
+export function effortVariants(
+  tiers: readonly string[]
+): Record<string, { reasoningEffort: string }> | undefined {
+  if (tiers.length === 0) return undefined;
+  return Object.fromEntries(tiers.map((tier) => [tier, { reasoningEffort: tier }]));
+}
+
+/**
  * Map a raw `/v1/models` entry → `ModelV2` (the type @opencode-ai/sdk/v2
  * exports as `Model`, re-exported by @opencode-ai/plugin as `ModelV2`).
  *
@@ -294,16 +318,7 @@ export function mapRawModelToModelV2(
   // invented [low, medium, high] fallback). Blind: filtering/exclusion rules
   // live server-side. Absent/empty/malformed => key omitted ENTIRELY (an
   // empty variants object would suppress opencode's fallback for this model).
-  // The gateway spells the tiers in two places: under `capabilities` on
-  // curated models, and top level on synced/custom ones. Reading only the
-  // nested copy silently disabled thinking control for every model the
-  // gateway learned instead of curated.
-  const rawTiers = Array.isArray(raw.effort_tiers)
-    ? raw.effort_tiers
-    : Array.isArray(caps.effort_tiers)
-      ? caps.effort_tiers
-      : [];
-  const declaredTiers = rawTiers.filter((t): t is string => typeof t === "string" && t.length > 0);
+  const declaredTiers = declaredEffortTiers(raw);
   const reasoning = Boolean(caps.reasoning || caps.thinking || caps.supportsThinking);
   // OpenCode derives its own variants from the model's `capabilities.reasoning`
   // and refuses to offer any once `variants` is present but empty, so a
@@ -317,10 +332,7 @@ export function mapRawModelToModelV2(
       : reasoning
         ? [...DEFAULT_EFFORT_TIERS]
         : [];
-  const variants =
-    tiers.length > 0
-      ? Object.fromEntries(tiers.map((tier) => [tier, { reasoningEffort: tier }]))
-      : undefined;
+  const variants = effortVariants(tiers);
   const inMods = new Set(raw.input_modalities ?? ["text"]);
   const outMods = new Set(raw.output_modalities ?? ["text"]);
 

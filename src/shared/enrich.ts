@@ -663,6 +663,8 @@ export interface EnrichmentDisplayContext {
   /** Combos never carry a provider tag: they route across providers. */
   isCombo?: boolean;
   isAutoCombo?: boolean;
+  /** Operator-given combo label; replaces the generated name. */
+  displayName?: string;
   /** Set false to publish the bare display name, without the provider marker. */
   providerTag?: boolean;
   /**
@@ -710,6 +712,7 @@ export function applyEnrichment(
     creditTokens: entry.creditTokens,
     isCombo: context.isCombo,
     isAutoCombo: context.isAutoCombo,
+    displayName: context.displayName,
   });
   if (built.trim().length > 0) {
     model.name = built;

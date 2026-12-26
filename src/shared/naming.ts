@@ -259,6 +259,8 @@ export interface ModelDisplayNameParams {
   creditTokens?: number;
   /** Whether this is a combo entry (skip provider tag). */
   isCombo?: boolean;
+  /** Operator-given combo label; replaces the generated name. */
+  displayName?: string;
   /** Whether this is an auto combo entry. */
   isAutoCombo?: boolean;
   /** Auto combo variant. */
@@ -294,6 +296,10 @@ export function buildModelDisplayName(params: ModelDisplayNameParams): string {
   if (params.isAutoCombo) {
     return formatAutoComboName(params.autoVariant, params.autoCandidateCount);
   }
+
+  // The operator named this combo on purpose, so the label is used as written.
+  const explicit = typeof params.displayName === "string" ? params.displayName.trim() : "";
+  if (explicit.length > 0) return explicit;
 
   // Determine base name - strip any existing free suffix first. When the
   // gateway has no display name, the id is the name; humanising it keeps the
