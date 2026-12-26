@@ -8,8 +8,13 @@ on:
 
 jobs:
   test:
-    name: Build & Test
+    name: Build & Test (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every supported Node LTS line: 26 is Active LTS, 24 and 22 are in maintenance.
+        node: [22, 24, 26]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -19,10 +24,10 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
