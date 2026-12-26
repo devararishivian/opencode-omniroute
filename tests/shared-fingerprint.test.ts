@@ -20,6 +20,36 @@ describe("catalogContentFingerprint", () => {
     const after = catalogContentFingerprint([{ id: "a2" }], combos);
     assert.notEqual(before, after);
   });
+  const base = {
+    id: "a",
+    context_length: 1000,
+    max_output_tokens: 100,
+    input_modalities: ["text"],
+    capabilities: { reasoning: true, effort_tiers: ["low", "high"] },
+  };
+  const changes: Record<string, object> = {
+    "context limit": { context_length: 2000 },
+    "output limit": { max_output_tokens: 200 },
+    "effort tiers": { capabilities: { reasoning: true, effort_tiers: ["low", "high", "max"] } },
+    "top-level effort tiers": { effort_tiers: ["max"] },
+    "a capability": { capabilities: { reasoning: false, effort_tiers: ["low", "high"] } },
+    modalities: { input_modalities: ["text", "image"] },
+    "row pricing": { pricing: { input: 3 } },
+    "display name": { display_name: "A" },
+  };
+  for (const [label, change] of Object.entries(changes)) {
+    it(`moves when a model keeps its id but changes ${label}`, () => {
+      assert.notEqual(
+        catalogContentFingerprint([base], []),
+        catalogContentFingerprint([{ ...base, ...change }], [])
+      );
+    });
+  }
+  it("ignores the order of modalities and of object keys", () => {
+    const first = { id: "a", input_modalities: ["text", "image"], pricing: { input: 1, output: 2 } };
+    const second = { pricing: { output: 2, input: 1 }, input_modalities: ["image", "text"], id: "a" };
+    assert.equal(catalogContentFingerprint([first], []), catalogContentFingerprint([second], []));
+  });
   it("takes exactly the models and combos entries", () => {
     assert.equal(catalogContentFingerprint.length, 2);
     const models = [{ id: "a" }];
@@ -59,6 +89,22 @@ describe("optionalTierFingerprint", () => {
       optionalTierFingerprint([], undefined, two)
     );
   });
+
+  const combo = { id: "combo-a", name: "A", models: [{ model: "m1" }] };
+  const comboChanges: Record<string, object> = {
+    "swaps a member": { models: [{ model: "m2" }] },
+    "is renamed for display": { displayName: "Nice" },
+    "is switched off": { isActive: false },
+    "gets another context window": { computed_context_length: 5000 },
+  };
+  for (const [label, change] of Object.entries(comboChanges)) {
+    it(`moves when a combo ${label}`, () => {
+      assert.notEqual(
+        optionalTierFingerprint([], undefined, [combo]),
+        optionalTierFingerprint([], undefined, [{ ...combo, ...change }])
+      );
+    });
+  }
 
   it("tells providers apart from enrichment by position, not just arity", () => {
     const providers = [{ id: "c1", testStatus: "active", isActive: true }];
