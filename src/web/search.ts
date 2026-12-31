@@ -104,7 +104,14 @@ export async function registerWebSearch(
     execute: async (input: { query: string }, context: { readonly signal: AbortSignal }) => {
       try {
         const response = await client.search(
-          { query: input.query, maxResults: options.search.maxResults },
+          {
+            query: input.query,
+            maxResults: options.search.maxResults,
+            ...(options.search.combo !== undefined ? { combo: options.search.combo } : {}),
+            ...(options.search.provider !== undefined
+              ? { provider: options.search.provider }
+              : {}),
+          },
           context.signal
         );
         return toOpenCodeResults(response.results, options.search.maxResults);

@@ -91,7 +91,9 @@ Search and fetch are independent, and both are off by default.
     "timeoutMs": 30000,
     "search": {
       "enabled": false,
-      "maxResults": 5
+      "maxResults": 5,
+      "combo": "search",
+      "provider": "brave-search"
     },
     "fetch": {
       "enabled": false,
@@ -104,6 +106,15 @@ Search and fetch are independent, and both are off by default.
 
 `web.search.enabled` registers OmniRoute as an OpenCode web-search provider and selects it. It only calls
 `POST /v1/search`; it never changes your other tools.
+
+`web.search.combo` (optional) is a **combo name** (e.g. `"search"`): it is sent as the request's `model`
+field, which routes `/v1/search` through the combo engine instead of the gateway's auto-select. Use the
+combo's **bare name**: the `/v1/search` handler looks the combo up by exact name, so the `combo/<name>` prefix
+that chat endpoints accept returns a 404 here.
+
+`web.search.provider` (optional) sends a single search provider id (e.g. `"brave-search"`) as the request's
+`provider` field. `combo` and `provider` are mutually exclusive on `/v1/search`, so when both are set the
+plugin sends only `provider` — it overrides the combo. With neither set, the gateway auto-selects a provider.
 
 `web.fetch.enabled` replaces OpenCode's built-in `webfetch` with a gateway-backed one for every caller. Because that is
 a bigger change than adding a provider, it is a separate switch. The replacement:
