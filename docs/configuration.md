@@ -92,8 +92,10 @@ Search and fetch are independent, and both are off by default.
     "search": {
       "enabled": false,
       "maxResults": 5,
-      "combo": "search",
-      "provider": "brave-search"
+      // Only one of combo or provider at a time: `provider` wins when both are set.
+      // First configure a combo or a search provider, then add one of these to your config.
+      // "combo": "search",
+      // "provider": "brave-search"
     },
     "fetch": {
       "enabled": false,
