@@ -184,6 +184,96 @@ describe("OmniRoute web search", () => {
     }
   });
 
+  it("sends the configured combo as model so the gateway uses the combo engine", async () => {
+    const { host, added } = searchHost();
+    const client = new OmniRouteWebClient({ baseURL: BASE, apiKey: "k", timeoutMs: 1000 });
+    const fetchStub = stubFetch(() => json({ provider: "brave-search", results: [] }));
+    try {
+      await registerWebSearch(
+        host,
+        client,
+        resolveWebOptions({ search: { enabled: true, combo: "search" } }),
+        "omniroute",
+        "OmniRoute",
+        silent
+      );
+      await added[0]!.execute({ query: "hello" }, { signal: new AbortController().signal });
+      const body = fetchStub.calls[0]?.body as Record<string, unknown>;
+      assert.equal(body["model"], "search");
+      assert.equal("provider" in body, false);
+    } finally {
+      fetchStub.restore();
+    }
+  });
+
+  it("omits combo and provider when not configured", async () => {
+    const { host, added } = searchHost();
+    const client = new OmniRouteWebClient({ baseURL: BASE, apiKey: "k", timeoutMs: 1000 });
+    const fetchStub = stubFetch(() => json({ provider: "brave-search", results: [] }));
+    try {
+      await registerWebSearch(
+        host,
+        client,
+        resolveWebOptions({ search: { enabled: true } }),
+        "omniroute",
+        "OmniRoute",
+        silent
+      );
+      await added[0]!.execute({ query: "hello" }, { signal: new AbortController().signal });
+      const body = fetchStub.calls[0]?.body as Record<string, unknown>;
+      assert.equal("model" in body, false);
+      assert.equal("provider" in body, false);
+    } finally {
+      fetchStub.restore();
+    }
+  });
+
+  it("sends the configured provider and overrides combo when both are set", async () => {
+    const { host, added } = searchHost();
+    const client = new OmniRouteWebClient({ baseURL: BASE, apiKey: "k", timeoutMs: 1000 });
+    const fetchStub = stubFetch(() => json({ provider: "tavily-search", results: [] }));
+    try {
+      await registerWebSearch(
+        host,
+        client,
+        resolveWebOptions({
+          search: { enabled: true, combo: "search", provider: "tavily-search" },
+        }),
+        "omniroute",
+        "OmniRoute",
+        silent
+      );
+      await added[0]!.execute({ query: "hello" }, { signal: new AbortController().signal });
+      const body = fetchStub.calls[0]?.body as Record<string, unknown>;
+      assert.equal(body["provider"], "tavily-search");
+      assert.equal("model" in body, false);
+    } finally {
+      fetchStub.restore();
+    }
+  });
+
+  it("sends provider alone when only provider is configured", async () => {
+    const { host, added } = searchHost();
+    const client = new OmniRouteWebClient({ baseURL: BASE, apiKey: "k", timeoutMs: 1000 });
+    const fetchStub = stubFetch(() => json({ provider: "exa-search", results: [] }));
+    try {
+      await registerWebSearch(
+        host,
+        client,
+        resolveWebOptions({ search: { enabled: true, provider: "exa-search" } }),
+        "omniroute",
+        "OmniRoute",
+        silent
+      );
+      await added[0]!.execute({ query: "hello" }, { signal: new AbortController().signal });
+      const body = fetchStub.calls[0]?.body as Record<string, unknown>;
+      assert.equal(body["provider"], "exa-search");
+      assert.equal("model" in body, false);
+    } finally {
+      fetchStub.restore();
+    }
+  });
+
   it("drops results without a URL and always returns a time object", () => {
     const results = toOpenCodeResults(
       [

@@ -2,15 +2,20 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+// FIX: URL.pathname is POSIX-style ("/C:/...") — join() then doubles the drive to "C:\C:\...".
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-function walk(dir: string, out: string[] = []): string[] {
+function walk(dir: string, out: string[] = [], top = true): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
-      if (entry === "node_modules" || entry === ".git" || entry === "dist") continue;
-      walk(full, out);
+      if (entry === "node_modules" || entry === ".git") continue;
+      // Only skip a nested `dist` (generated output); the top-level one is a
+      // `files` entry whose contents must be listed.
+      if (entry === "dist" && !top) continue;
+      walk(full, out, false);
     } else {
       out.push(full);
     }
@@ -34,7 +39,9 @@ function packagedPaths(): string[] {
       // written) is reported by the explicit assertions below, not here.
     }
   }
-  return out.map((p) => relative(ROOT, p));
+  // Normalize to "/" so assertions match on Windows too (relative() uses
+  // backslashes there).
+  return out.map((p) => relative(ROOT, p).replaceAll("\\", "/"));
 }
 
 describe("package contents", () => {

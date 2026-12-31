@@ -101,22 +101,28 @@ export class OmniRouteWebClient {
   }
 
   /**
-   * `POST /v1/search`. `provider` is never sent: OmniRoute selects and fails
-   * over between the search providers its operator configured.
+   * `POST /v1/search`. With neither `provider` nor `model` sent, OmniRoute
+   * selects and fails over between the search providers its operator
+   * configured.
    */
   async search(
-    input: { query: string; maxResults: number },
+    input: { query: string; maxResults: number; combo?: string; provider?: string },
     signal?: AbortSignal
   ): Promise<OmniRouteSearchResponse> {
     const trimmed = input.query.trim();
     if (trimmed.length === 0) {
       throw new OmniRouteWebError("search query cannot be empty");
     }
-    const body = {
+    const body: Record<string, unknown> = {
       query: input.query,
       max_results: input.maxResults,
       search_type: "web",
     };
+    // `provider` (a single provider id) overrides `combo` (sent as the
+    // request `model`) when both are set, since the two are mutually
+    // exclusive on /v1/search.
+    if (input.provider !== undefined) body.provider = input.provider;
+    else if (input.combo !== undefined) body.model = input.combo;
     const payload = await this.post("/v1/search", body, signal);
     if (!isRecord(payload)) throw new OmniRouteWebError("search response was not an object");
     const results = Array.isArray(payload.results) ? payload.results : [];

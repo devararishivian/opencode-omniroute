@@ -36,6 +36,13 @@ const webSchema = z
       .object({
         enabled: z.boolean().default(false),
         maxResults: z.number().int().min(1).max(100).default(5),
+        // Optional combo name (e.g. "search") sent as the request `model`,
+        // routing through the combo engine instead of auto-select.
+        combo: z.string().trim().min(1).optional(),
+        // Optional single search provider id (e.g. "brave-search") sent as the
+        // request `provider`. Overrides `combo` when both are set, since the
+        // two are mutually exclusive on /v1/search.
+        provider: z.string().trim().min(1).optional(),
       })
       .strict()
       .optional(),
@@ -166,7 +173,7 @@ export function parsePluginOptions(raw: unknown): PluginOptions {
 /** Fully resolved web settings; every field is present. */
 export interface ResolvedWebOptions {
   timeoutMs: number;
-  search: { enabled: boolean; maxResults: number };
+  search: { enabled: boolean; maxResults: number; combo?: string; provider?: string };
   fetch: { enabled: boolean; fallbackToNative: boolean; includeMetadata: boolean };
 }
 
@@ -183,6 +190,8 @@ export function resolveWebOptions(
     search: {
       enabled: web?.search?.enabled ?? false,
       maxResults: web?.search?.maxResults ?? 5,
+      ...(web?.search?.combo !== undefined ? { combo: web.search.combo } : {}),
+      ...(web?.search?.provider !== undefined ? { provider: web.search.provider } : {}),
     },
     fetch: {
       enabled: web?.fetch?.enabled ?? false,
